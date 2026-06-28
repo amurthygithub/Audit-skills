@@ -101,17 +101,14 @@ skills/<skill-name>/
 │   ├── seeds/                   # fixtures + crosswalks
 │   └── crosswalks/              # SOC 2 ↔ 800-53, etc.
 │
-├── tests/                       # per-skill test files (test_<skill>_<type>.py)
-│   ├── test_<skill>_lint.py     # Tier 0a linter
-│   ├── test_<skill>_oracle.py   # UC outputs match expected
-│   ├── test_<skill>_grounding.py # in-body citations resolve to manifest
-│   ├── test_<skill>_trace.py    # UC procedures cite real SKILL.md sections
+├── tests/                       # skill-specific tests (lint + consistency are root-level)
+│   ├── test_<skill>_oracle.py      # UC outputs match expected
+│   ├── test_<skill>_grounding.py   # in-body citations resolve to manifest
+│   ├── test_<skill>_trace.py       # UC procedures cite real SKILL.md sections
 │   ├── test_<skill>_metamorphic.py # input mutations → expected output mutations
 │   ├── test_<skill>_adversarial.py # edge cases (dual classification, etc.)
-│   ├── test_<skill>_telemetry.py # schema validation + instrument emits events
-│   ├── test_<skill>_consistency.py # routing/frontmatter/manifest/UC sync
-│   ├── <skill>_stub.py          # deterministic reference executor
-│   └── conftest.py              # adds skill root to sys.path
+│   ├── test_<skill>_telemetry.py   # schema validation + instrument emits events
+│   └── <skill>_stub.py             # deterministic reference executor
 │
 ├── telemetry/
 │   ├── schema.json              # SkillInvocation JSON Schema
@@ -254,35 +251,91 @@ This repo is hardened for outside contributions.
 
 ```
 Audit-skills/
-├── README.md                    # this file
-├── LICENSE                      # MIT
-├── CONTRIBUTING.md              # contributor one-pager
+├── README.md                         # this file
+├── AGENTS.md                         # runtime workflow constitution for agents
+├── CONTRIBUTING.md                   # contributor one-pager
+├── LICENSE                           # MIT
+├── conftest.py                       # shared pytest configuration
+├── install.sh                        # installs all skill packages into opencode
+├── opencode.json                     # opencode project configuration
+├── .pre-commit-config.yaml           # optional local quality hooks
 ├── .gitignore
 │
-├── skills/                      # the skill library
-│   ├── SKILL.md                 # category pointer (lists all skills)
-│   ├── TEMPLATE/                # Tier 0 Spine scaffold — every new skill starts here
-│   ├── nist-800-53-rmf/         # v0.3.0 on Spine (28 tests)
-│   ├── isaca-audit-methodology/ # v0.3.0 on Spine (36 tests)
-│   ├── coso-internal-controls/  # v0.3.0 on Spine (30 tests)
-│   ├── aicpa-soc-reporting/     # v0.3.0 on Spine (25 tests)
-│   ├── audit-workpapers/        # v0.3.0 on Spine (42 tests)
-│   ├── nist-csf-2/              # v0.3.0 on Spine (69 tests)
-│   └── hipaa-security-rule/     # v0.3.2 on Spine, born-vetted (61 tests)
+├── skills/                           # the skill library
+│   ├── SKILL.md                      # category pointer (lists all skills)
+│   ├── TEMPLATE/                     # Tier 0 Spine scaffold — every new skill starts here
+│   ├── aicpa-soc-reporting/          # v0.3.0 on Spine (25 tests)
+│   ├── audit-workpapers/             # v0.3.0 on Spine (44 tests)
+│   ├── coso-internal-controls/       # v0.3.0 on Spine (33 tests)
+│   ├── fedramp-authorization/        # v0.1.0 on Spine, born-vetted (65 tests)
+│   ├── hipaa-security-rule/          # v0.3.2 on Spine, born-vetted (61 tests)
+│   ├── isaca-audit-methodology/      # v0.3.0 on Spine (36 tests)
+│   ├── nist-800-53-rmf/              # v0.3.0 on Spine (29 tests)
+│   ├── nist-csf-2/                   # v0.3.0 on Spine (69 tests)
+│   ├── pci-dss-assessment/           # v0.3.2 on Spine, born-vetted (62 tests)
+│   └── sox-302-disclosure-controls/  # v0.3.3 on Spine, born-vetted (56 tests)
 │
-├── tests/
-│   ├── test_consistency_lib.py  # cross-skill consistency library (6 functions)
-│   └── test_consistency.py      # per-skill wrapper
+├── tests/                            # shared root-level test suites
+│   ├── test_category_pointer.py
+│   ├── test_citation_registry.py
+│   ├── test_consistency_lib.py
+│   ├── test_eval_harness.py
+│   ├── test_install_coverage.py
+│   ├── test_readme_sync.py
+│   ├── test_skill_consistency.py
+│   ├── test_skill_infra.py
+│   └── test_workflow_gates.py
+│
+├── evals/                            # shared measured-reliability harness + cases
+│   ├── audit-workpapers/
+│   ├── fedramp-authorization/
+│   ├── hipaa-security-rule/
+│   ├── pci-dss-assessment/
+│   ├── sox-302-disclosure-controls/
+│   ├── generators/
+│   ├── harness/
+│   │   ├── executors.py
+│   │   ├── runner.py
+│   │   └── validators.py
+│   └── reports/
+│
+├── docs/                             # templates, fact sheets, and build records
+│   ├── builds/
+│   ├── fact-sheet-template.md
+│   ├── skill-design-template.md
+│   ├── lessons-learned.md
+│   └── *-fact-sheet.md
+│
+├── prompts/                          # versioned G4 review / verification prompts
+│   ├── consumer-smoke-test.md
+│   ├── five-lens-review.md
+│   ├── fix-pass.md
+│   ├── human-verification-worksheet.md
+│   ├── persona-vetting.md
+│   └── s511-verification.md
+│
+├── data/
+│   └── registry/
+│
+├── source-texts/
+│   └── manifest.json
+│
+├── telemetry/
+│   └── events.jsonl
 │
 ├── tools/
-│   ├── lint_skill.py            # Tier 0a linter (validates Spine compliance)
-│   └── check_link_rot.py        # nightly URL health checker
+│   ├── check_design_doc.py
+│   ├── check_fact_sheet.py
+│   ├── check_link_rot.py
+│   ├── check_readme_sync.py
+│   └── lint_skill.py
 │
 └── .github/
+    ├── ISSUE_TEMPLATE/
     ├── workflows/
-    │   ├── ci.yml               # lint + pytest + PR title check
-    │   └── nightly.yml          # link rot scan
-    └── pull_request_template.md # 6-field PR template
+    │   ├── ci.yml                    # lint + pytest + PR title check
+    │   └── nightly.yml               # link rot scan
+    └── pull_request_template.md      # 6-field PR template
 ```
 
 ---
